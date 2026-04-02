@@ -1,0 +1,12 @@
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.1.2:5000
+Press CTRL+C to quit
+ * Restarting with watchdog (windowsapi)
+ * Debugger is active!
+ * Debugger PIN: 407-424-405
+127.0.0.1 - - [28/Mar/2026 11:57:16] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [28/Mar/2026 11:57:16] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [28/Mar/2026 11:57:16] "GET /manage-ax2024 HTTP/1.1" 200 -
+127.0.0.1 - - [28/Mar/2026 11:57:16] "GET /legacy-assets/garden-bg.png HTTP/1.1" 200 -

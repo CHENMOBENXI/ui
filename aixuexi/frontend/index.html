@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI学习诊断系统 - 探索之门</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #000;
+        }
+        .stage {
+            position: relative;
+            width: 100vw; height: 100vh;
+            perspective: 2000px;
+        }
+        .bg-overlay {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: url('assets/garden-bg.png') center/cover no-repeat;
+            z-index: 20; pointer-events: none;
+        }
+        .door-leaf {
+            position: absolute; top: 0; height: 100%; width: 50%;
+            transition: transform 2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.5s;
+            z-index: 10; overflow: hidden;
+        }
+        .door-left  { left: 0;  transform-origin: left center; }
+        .door-right { right: 0; transform-origin: right center; }
+        .door-left img {
+            position: absolute; width: 200%; height: 110%;
+            top: 1.67vh; left: -11.1%;
+            object-fit: fill; display: block; pointer-events: none;
+        }
+        .door-right img {
+            position: absolute; width: 200%; height: 111%;
+            top: 0.71vh; right: -11.3%;
+            object-fit: fill; display: block; pointer-events: none;
+        }
+        .door-left.open  { transform: rotateY(-110deg); }
+        .door-right.open { transform: rotateY(110deg); }
+        .door-circle {
+            position: fixed; z-index: 50; border-radius: 50%;
+            cursor: pointer; border: none; background: transparent;
+            width: 9vw; height: 9vw; transform: translate(-50%, -50%);
+        }
+        #circleL { left: 44.16vw; top: 58.25vh; }
+        #circleR { left: 55.9vw;  top: 58.66vh; }
+        .login-mask {
+            position: fixed; inset: 0; z-index: 150; display: none;
+        }
+        .login-mask.active { display: block; }
+        .white-flash {
+            position: fixed; inset: 0; background: white;
+            z-index: 1000; opacity: 0; pointer-events: none;
+            transition: opacity 1s;
+        }
+        .white-flash.active { opacity: 1; }
+        .hint-text {
+            position: fixed; bottom: 8vh; left: 50%;
+            transform: translateX(-50%); z-index: 40;
+            color: #fff; font-size: 1.6vw; font-weight: bold;
+            letter-spacing: 0.3em;
+            text-shadow: 0 0 10px rgba(255,220,100,0.9), 0 0 25px rgba(255,180,0,0.7), 0 0 50px rgba(255,140,0,0.4);
+            white-space: nowrap; pointer-events: none;
+            animation: flicker 1.5s ease-in-out infinite;
+        }
+        @keyframes flicker {
+            0%  { opacity: 1; } 45% { opacity: 1; }
+            50% { opacity: 0.1; } 55% { opacity: 1; } 100% { opacity: 1; }
+        }
+
+        /* ── 横向大容器 ── */
+        .auth-container {
+            position: absolute; left: 50%; top: 50%;
+            transform: translate(-50%, -50%) scale(0.85);
+            z-index: 200; opacity: 0; pointer-events: none;
+            transition: all 0.5s;
+            width: 760px;
+        }
+        .auth-container.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .auth-box {
+            background: rgba(255,255,255,0.96);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            display: flex;
+            overflow: hidden;
+            min-height: 420px;
+        }
+
+        /* ── 左侧登录面板 ── */
+        .panel-login {
+            flex: 1;
+            padding: 40px 36px;
+            display: flex; flex-direction: column; justify-content: center;
+            transition: flex 0.6s cubic-bezier(0.4,0,0.2,1);
+            border-right: 1px solid #f0e8d8;
+        }
+
+        /* ── 右侧注册面板 ── */
+        .panel-register {
+            flex: 0;
+            overflow: hidden;
+            padding: 0;
+            transition: flex 0.6s cubic-bezier(0.4,0,0.2,1), padding 0.6s;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .panel-register.open {
+            flex: 1;
+            padding: 40px 36px;
+            border-left: 1px solid #f0e8d8;
+        }
+        .panel-register-inner {
+            opacity: 0; transition: opacity 0.3s 0.2s;
+            min-width: 260px;
+        }
+        .panel-register.open .panel-register-inner { opacity: 1; }
+
+        .panel-title {
+            font-size: 20px; font-weight: bold; color: #3e2723;
+            margin-bottom: 4px;
+        }
+        .panel-sub {
+            font-size: 13px; color: #999; margin-bottom: 24px;
+        }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; color: #555; margin-bottom: 5px; }
+        .form-group input {
+            width: 100%; padding: 9px 12px; border: 1.5px solid #e2e8f0;
+            border-radius: 8px; font-size: 14px; box-sizing: border-box;
+            outline: none; transition: border-color 0.2s; background: #fafafa;
+        }
+        .form-group input:focus { border-color: #8d6e63; background: #fff; }
+
+        .btn-main {
+            width: 100%; padding: 11px; border: none; border-radius: 8px;
+            font-size: 15px; font-weight: bold; cursor: pointer;
+            transition: all 0.2s; margin-top: 4px;
+            background: #5d4037; color: #f3e5ab;
+        }
+        .btn-main:hover { background: #4e342e; }
+
+        .btn-ghost {
+            width: 100%; padding: 11px; border: 1.5px solid #8d6e63;
+            border-radius: 8px; font-size: 15px; font-weight: bold;
+            cursor: pointer; transition: all 0.2s; margin-top: 10px;
+            background: transparent; color: #8d6e63;
+        }
+        .btn-ghost:hover { background: #fdf5e6; }
+
+        .link-btn {
+            background: none; border: none; color: #8d6e63;
+            font-size: 13px; cursor: pointer; padding: 0;
+            text-decoration: underline; transition: color 0.2s;
+        }
+        .link-btn:hover { color: #5d4037; }
+
+        .row-between {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 10px;
+        }
+
+        .msg { font-size: 12px; margin-top: 8px; min-height: 16px; }
+        .msg.error { color: #e53e3e; }
+        .msg.success { color: #38a169; }
+
+        /* ── 忘记密码覆盖层（在登录面板内滑入） ── */
+        .forgot-overlay {
+            position: absolute; inset: 0;
+            background: rgba(255,255,255,0.98);
+            border-radius: 20px 0 0 20px;
+            padding: 40px 36px;
+            display: flex; flex-direction: column; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .forgot-overlay.show { opacity: 1; pointer-events: auto; }
+        .panel-login { position: relative; }
+    </style>
+</head>
+<body class="garden-theme">
+    <div class="white-flash" id="whiteFlash"></div>
+
+    <div class="stage">
+        <div class="door-leaf door-left" id="doorL"><img src="assets/door-left.png" alt=""></div>
+        <div class="door-leaf door-right" id="doorR"><img src="assets/door-right.png" alt=""></div>
+        <div class="bg-overlay"></div>
+        <div class="door-circle" id="circleL"></div>
+        <div class="door-circle" id="circleR"></div>
+        <div class="hint-text" id="hintText">✦ 点击门环登入 ✦</div>
+        <div class="login-mask" id="loginMask"></div>
+
+        <div class="auth-container" id="authUI">
+            <div class="auth-box">
+
+                <!-- 左侧：登录 -->
+                <div class="panel-login" id="panelLogin">
+                    <div class="panel-title">🎓 欢迎回来</div>
+                    <div class="panel-sub">登录你的书房，继续学习之旅</div>
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input type="text" id="loginUsername" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="password" id="loginPassword" placeholder="请输入密码">
+                    </div>
+                    <button class="btn-main" onclick="doLogin()">进入书房 →</button>
+                    <div class="row-between">
+                        <button class="link-btn" onclick="showForgot()">忘记密码？</button>
+                        <button class="btn-ghost" onclick="openRegister()" id="btnOpenRegister">注 册</button>
+                    </div>
+                    <div class="msg" id="loginMsg"></div>
+
+                    <!-- 忘记密码浮层 -->
+                    <div class="forgot-overlay" id="forgotOverlay">
+                        <div class="panel-title">🔑 找回密码</div>
+                        <div class="panel-sub">输入注册时的邮箱，我们将发送重置链接</div>
+                        <div class="form-group">
+                            <label>注册邮箱</label>
+                            <input type="email" id="forgotEmail" placeholder="your@email.com">
+                        </div>
+                        <button class="btn-main" onclick="doForgot()">发送重置邮件</button>
+                        <button class="btn-ghost" onclick="hideForgot()">← 返回登录</button>
+                        <div class="msg" id="forgotMsg"></div>
+                    </div>
+                </div>
+
+                <!-- 右侧：注册 -->
+                <div class="panel-register" id="panelRegister">
+                    <div class="panel-register-inner">
+                        <div class="panel-title">✨ 创建账号</div>
+                        <div class="panel-sub">加入书房，开启你的学习旅程</div>
+                        <div class="form-group">
+                            <label>用户名</label>
+                            <input type="text" id="regUsername" placeholder="请输入用户名">
+                        </div>
+                        <div class="form-group">
+                            <label>密码</label>
+                            <input type="password" id="regPassword" placeholder="至少6位">
+                        </div>
+                        <div class="form-group">
+                            <label>确认密码</label>
+                            <input type="password" id="regPassword2" placeholder="再次输入密码">
+                        </div>
+                        <div class="form-group">
+                            <label>邮箱（用于找回密码）</label>
+                            <input type="email" id="regEmail" placeholder="your@email.com">
+                        </div>
+                        <button class="btn-main" onclick="doRegister()">立即注册 →</button>
+                        <button class="btn-ghost" onclick="closeRegister()">← 返回登录</button>
+                        <div class="msg" id="registerMsg"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+<script>
+    const API_BASE = 'http://localhost:5000/api';
+
+    // ── 门环点击 ──
+    document.getElementById('circleL').addEventListener('click', handleKnock);
+    document.getElementById('circleR').addEventListener('click', handleKnock);
+
+    document.getElementById('loginMask').addEventListener('click', () => {
+        document.getElementById('authUI').classList.remove('active');
+        document.getElementById('loginMask').classList.remove('active');
+        document.getElementById('doorL').style.filter = 'none';
+        document.getElementById('doorR').style.filter = 'none';
+        document.getElementById('hintText').style.display = 'block';
+        hideForgot();
+    });
+
+    function handleKnock() {
+        const ui = document.getElementById('authUI');
+        if (!ui.classList.contains('active')) {
+            ui.classList.add('active');
+            document.getElementById('loginMask').classList.add('active');
+            document.getElementById('hintText').style.display = 'none';
+            document.getElementById('doorL').style.filter = 'blur(8px) brightness(0.5)';
+            document.getElementById('doorR').style.filter = 'blur(8px) brightness(0.5)';
+        }
+    }
+
+    // ── 注册面板开关 ──
+    function openRegister() {
+        document.getElementById('panelRegister').classList.add('open');
+        document.getElementById('btnOpenRegister').style.display = 'none';
+    }
+    function closeRegister() {
+        document.getElementById('panelRegister').classList.remove('open');
+        document.getElementById('btnOpenRegister').style.display = 'block';
+        document.getElementById('registerMsg').textContent = '';
+    }
+
+    // ── 忘记密码浮层 ──
+    function showForgot() {
+        document.getElementById('forgotOverlay').classList.add('show');
+        document.getElementById('forgotMsg').textContent = '';
+    }
+    function hideForgot() {
+        document.getElementById('forgotOverlay').classList.remove('show');
+    }
+
+    // ── 开门进入 ──
+    function openDoorAndEnter() {
+        document.getElementById('authUI').classList.remove('active');
+        const dL = document.getElementById('doorL');
+        const dR = document.getElementById('doorR');
+        dL.style.filter = 'none'; dR.style.filter = 'none';
+        setTimeout(() => { dL.classList.add('open'); dR.classList.add('open'); }, 300);
+        setTimeout(() => { document.getElementById('whiteFlash').classList.add('active'); }, 1300);
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 2300);
+    }
+
+    // ── 登录 ──
+    async function doLogin() {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const msg = document.getElementById('loginMsg');
+        if (!username || !password) { setMsg(msg, '请填写用户名和密码', 'error'); return; }
+        try {
+            const res = await fetch(`${API_BASE}/auth/login`, {
+                method: 'POST', credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username, password})
+            });
+            const d = await res.json();
+            if (d.success) { openDoorAndEnter(); }
+            else { setMsg(msg, d.message || '用户名或密码错误', 'error'); }
+        } catch(e) { setMsg(msg, '连接服务器失败', 'error'); }
+    }
+
+    // ── 注册 ──
+    async function doRegister() {
+        const username = document.getElementById('regUsername').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const password2 = document.getElementById('regPassword2').value;
+        const email = document.getElementById('regEmail').value.trim();
+        const msg = document.getElementById('registerMsg');
+        if (!username || !password) { setMsg(msg, '请填写用户名和密码', 'error'); return; }
+        if (password.length < 6) { setMsg(msg, '密码至少6位', 'error'); return; }
+        if (password !== password2) { setMsg(msg, '两次密码不一致', 'error'); return; }
+        try {
+            const res = await fetch(`${API_BASE}/auth/register`, {
+                method: 'POST', credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username, password, email})
+            });
+            const d = await res.json();
+            if (d.success) {
+                setMsg(msg, '注册成功，正在进入书房...', 'success');
+                setTimeout(() => openDoorAndEnter(), 800);
+            } else { setMsg(msg, d.message || '注册失败', 'error'); }
+        } catch(e) { setMsg(msg, '连接服务器失败', 'error'); }
+    }
+
+    // ── 忘记密码 ──
+    async function doForgot() {
+        const email = document.getElementById('forgotEmail').value.trim();
+        const msg = document.getElementById('forgotMsg');
+        if (!email) { setMsg(msg, '请输入注册邮箱', 'error'); return; }
+        try {
+            const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+                method: 'POST', credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({email})
+            });
+            const d = await res.json();
+            if (d.success) { setMsg(msg, '重置邮件已发送，请查收', 'success'); }
+            else { setMsg(msg, d.message || '发送失败，请确认邮箱是否正确', 'error'); }
+        } catch(e) { setMsg(msg, '连接服务器失败', 'error'); }
+    }
+
+    function setMsg(el, text, type) {
+        el.textContent = text;
+        el.className = 'msg ' + type;
+    }
+
+    // 回车触发
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        if (!document.getElementById('authUI').classList.contains('active')) return;
+        if (document.getElementById('forgotOverlay').classList.contains('show')) { doForgot(); return; }
+        if (document.getElementById('panelRegister').classList.contains('open')) { doRegister(); return; }
+        doLogin();
+    });
+</script>
+</body>
+</html>

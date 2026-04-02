@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI学习诊断系统 - 答题</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+body {
+    background: #2c1e14 url('assets/study-bg.jpg') center/cover fixed !important;
+    color: #f3e5ab;
+    font-family: "Microsoft YaHei", sans-serif;
+    margin: 0;
+}
+.navbar {
+    background: rgba(44, 30, 20, 0.9) !important;
+    border-bottom: 2px solid #5d4037;
+    padding: 10px 20px;
+}
+.nav-content { display: flex; justify-content: space-between; align-items: center; }
+.nav-logo { color: #f3e5ab !important; margin: 0; font-size: 1.5rem; }
+.container { padding: 20px; max-width: 800px; margin: 0 auto; animation: studyRoomFadeIn 1.2s ease-out; }
+@keyframes studyRoomFadeIn {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+.filter-section, .exam-container, .result-box, .complete-box {
+    background: #fdf5e6 !important;
+    border: 1.5px solid #8d6e63 !important;
+    border-radius: 12px !important;
+    padding: 20px;
+    margin-bottom: 20px;
+    color: #3e2723 !important;
+}
+.tag-group, .count-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.tag, .count-option {
+  padding: 8px 18px;
+  border-radius: 25px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1.5px solid #e2e8f0;
+  background: white;
+  transition: all .15s ease;
+  color: #64748b;
+  display: inline-block;
+}
+.tag:hover, .count-option:hover { border-color: #8d6e63; color: #8d6e63; }
+.tag.selected, .count-option.selected {
+  background: #5d4037 !important;
+  color: #f3e5ab !important;
+  border-color: #5d4037 !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.question-header { display: flex; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+.difficulty-badge { background: #8d6e63; color: white; padding: 2px 10px; border-radius: 4px; font-size: 12px; margin-left: 10px; }
+.option {
+  padding: 14px; border-radius: 10px; border: 1.5px solid #e2e8f0;
+  margin-bottom: 12px; cursor: pointer; transition: all 0.2s; background: white;
+}
+.option:hover { border-color: #8d6e63; background: #fffcf5; }
+.option input { margin-right: 10px; }
+.btn-primary {
+    background: #5d4037; color: #f3e5ab; border: none; padding: 12px 30px;
+    border-radius: 8px; cursor: pointer; font-weight: bold; transition: opacity 0.2s;
+}
+.btn-primary:hover { opacity: 0.9; }
+.btn-secondary { background: #e2e8f0; color: #475569; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
+.explanation-box {
+  margin-top: 16px; padding: 14px; background: #f0fdf4; border-radius: 8px;
+  border-left: 4px solid #22c55e; font-size: 14px; color: #166534;
+}
+.ai-diagnosis-box {
+  margin-top: 16px; padding: 14px; background: #fef9ec; border-radius: 8px;
+  border-left: 4px solid #f59e0b; font-size: 14px; color: #78350f;
+}
+.wrong-mode-bar {
+  background: #fdf5e6; border: 2px solid #8d6e63; border-radius: 10px;
+  padding: 16px 20px; margin-bottom: 20px; color: #5d4037;
+  display: flex; align-items: center; gap: 10px;
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-content">
+    <h1 class="nav-logo">🎓 AI学习诊断系统</h1>
+    <div class="nav-right">
+      <button class="btn-secondary" onclick="window.location.href='dashboard.html'">返回主页</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div id="selectSection" class="category-select-page">
+
+    <!-- 错题专练提示栏 -->
+    <div id="wrongModeBar" class="wrong-mode-bar" style="display:none;">
+      <span style="font-size:22px;">✏️</span>
+      <div>
+        <strong style="font-size:16px;">错题专练模式</strong>
+        <p style="margin:4px 0 0; font-size:13px; color:#8d6e63;" id="wrongModeDesc"></p>
+      </div>
+      <button class="btn-secondary" onclick="exitWrongMode()" style="margin-left:auto; font-size:12px;">退出错题模式</button>
+    </div>
+
+    <h2 style="color: #f3e5ab;">选择练习范围</h2>
+    <p style="color: #d7ccc8; margin-bottom: 24px;">可以不选，系统会随机出题；也可按学科/类目/难度定向练习</p>
+
+    <div class="filter-section">
+      <h3>📚 学科</h3>
+      <div class="tag-group" id="subjectTags">
+        <span class="tag selected" data-val="" onclick="selectTag(this,'subject')">全部</span>
+      </div>
+    </div>
+
+    <div class="filter-section" id="categorySection">
+      <h3>🗂️ 类目</h3>
+      <div class="tag-group" id="categoryTags">
+        <span class="tag selected" data-val="" onclick="selectTag(this,'category')">全部</span>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>⚡ 难度</h3>
+      <div class="tag-group">
+        <span class="tag selected" data-val="" onclick="selectTag(this,'difficulty')">全部</span>
+        <span class="tag" data-val="简单" onclick="selectTag(this,'difficulty')">简单</span>
+        <span class="tag" data-val="中等" onclick="selectTag(this,'difficulty')">中等</span>
+        <span class="tag" data-val="困难" onclick="selectTag(this,'difficulty')">困难</span>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>📝 题目数量</h3>
+      <div class="count-options">
+        <span class="count-option" data-val="5" onclick="selectCount(this)">5题</span>
+        <span class="count-option selected" data-val="10" onclick="selectCount(this)">10题</span>
+        <span class="count-option" data-val="20" onclick="selectCount(this)">20题</span>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>⏱️ 限时模式</h3>
+      <div class="count-options">
+        <span class="count-option selected" data-val="0" onclick="selectTimer(this)">不限时</span>
+        <span class="count-option" data-val="30" onclick="selectTimer(this)">30秒</span>
+        <span class="count-option" data-val="60" onclick="selectTimer(this)">1分钟</span>
+      </div>
+    </div>
+
+    <div class="start-btn-area" style="text-align: center; margin-top: 30px;">
+      <button class="btn-primary" onclick="startExam()" style="padding:15px 60px; font-size:18px;">开始答题 →</button>
+    </div>
+  </div>
+
+  <div class="exam-container" id="examSection" style="display:none">
+    <div id="questionSection">
+      <div class="question-header">
+        <span style="font-weight: bold;">第 <span id="currentNumber">1</span> / <span id="totalNumber">10</span> 题</span>
+        <span class="difficulty-badge" id="difficultyBadge">中等</span>
+        <span id="timerDisplay" style="margin-left:auto; color:#ef4444; font-weight:700; display:none">⏱️ <span id="timerCount">60</span>s</span>
+      </div>
+      <div class="question-content">
+        <h3 id="questionText" style="margin-bottom:20px; line-height:1.5;">加载中...</h3>
+        <div id="optionsContainer"></div>
+      </div>
+      <div style="margin-top:25px; text-align:right;">
+        <button class="btn-primary" id="submitBtn" onclick="submitAnswer()">提交答案</button>
+      </div>
+    </div>
+
+    <div id="resultSection" style="display:none">
+      <div class="result-box">
+        <h2 id="resultTitle"></h2>
+        <p><strong>你的答案：</strong><span id="userAnswer"></span></p>
+        <p><strong>正确答案：</strong><span id="correctAnswer" style="color:#22c55e; font-weight:bold;"></span></p>
+        <div id="explanationBox" class="explanation-box" style="display:none">
+          <strong>📖 题目解析</strong>
+          <span id="explanationText"></span>
+        </div>
+        <div id="aiDiagnosisBox" class="ai-diagnosis-box" style="display:none">
+          <strong>🤖 AI 学情诊断</strong>
+          <p id="diagnosisText" style="margin:8px 0 4px;"></p>
+          <strong>💡 学习建议</strong>
+          <p id="suggestionsText" style="margin:8px 0 0;"></p>
+        </div>
+        <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+          <button class="btn-primary" onclick="nextQuestion()">下一题</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="completeSection" style="display:none">
+      <div class="complete-box" style="text-align:center;">
+        <h2 style="font-size:2rem; margin-bottom:10px;">🎉 试炼完成！</h2>
+        <p id="completeSummary" style="font-size:1.2rem; margin-bottom:25px;"></p>
+        <button class="btn-primary" onclick="window.location.href='dashboard.html'">回到书房查看分析</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:5000/api';
+let questions = [], currentIndex = 0, selectedAnswer = null, correctCount = 0;
+let filters = {subject: '', category: '', difficulty: '', count: 10, timer: 0};
+let timerInterval = null, allCategories = [];
+let wrongMode = false, wrongIds = [];
+
+function initWrongMode() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'wrong') {
+    wrongMode = true;
+    wrongIds = params.get('ids') ? params.get('ids').split(',').map(Number) : [];
+
+    // 立刻隐藏选题页，直接显示答题区，不给闪烁机会
+    document.getElementById('selectSection').style.display = 'none';
+    document.getElementById('examSection').style.display = 'block';
+
+    document.getElementById('wrongModeBar').style.display = 'flex';
+    document.getElementById('wrongModeDesc').textContent =
+      `共 ${wrongIds.length} 道错题，答完后系统将统计你的进步情况`;
+
+    startExam();
+  }
+}
+
+function exitWrongMode() {
+  window.location.href = 'exam.html';
+}
+
+async function loadMeta() {
+  try {
+    const res = await fetch(`${API_BASE}/questions/categories`, {credentials: 'include'});
+    const d = await res.json();
+    if (d.success) {
+      allCategories = d.categories || [];
+      const subTags = document.getElementById('subjectTags');
+      d.subjects.forEach(s => {
+        const t = document.createElement('span');
+        t.className = 'tag'; t.dataset.val = s.id; t.textContent = `${s.icon} ${s.name}`;
+        t.onclick = function() { selectTag(this, 'subject'); };
+        subTags.appendChild(t);
+      });
+      renderCategoryTags('');
+    }
+  } catch(e) { console.error(e); }
+}
+
+function renderCategoryTags(sid) {
+  const cats = sid ? allCategories.filter(c => c.subject_id == sid) : allCategories;
+  const target = document.getElementById('categoryTags');
+  target.innerHTML = '<span class="tag selected" data-val="" onclick="selectTag(this,\'category\')">全部</span>';
+  cats.forEach(c => {
+    const t = document.createElement('span'); t.className = 'tag';
+    t.dataset.val = c.id; t.textContent = c.name;
+    t.onclick = function() { selectTag(this, 'category'); };
+    target.appendChild(t);
+  });
+}
+
+function selectTag(el, type) {
+  el.parentElement.querySelectorAll('.tag').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  filters[type] = el.dataset.val;
+  if (type === 'subject') renderCategoryTags(filters.subject);
+}
+
+function selectCount(el) {
+  el.parentElement.querySelectorAll('.count-option').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  filters.count = parseInt(el.dataset.val);
+}
+
+function selectTimer(el) {
+  el.parentElement.querySelectorAll('.count-option').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  filters.timer = parseInt(el.dataset.val);
+}
+
+async function startExam() {
+  document.getElementById('selectSection').style.display = 'none';
+  document.getElementById('examSection').style.display = 'block';
+
+  let url;
+  if (wrongMode && wrongIds.length > 0) {
+    url = `${API_BASE}/questions/random?ids=${wrongIds.join(',')}&limit=${wrongIds.length}`;
+  } else {
+    url = `${API_BASE}/questions/random?limit=${filters.count}`;
+    if (filters.subject) url += `&subject_id=${filters.subject}`;
+    if (filters.category) url += `&category_id=${filters.category}`;
+    if (filters.difficulty) url += `&difficulty=${filters.difficulty}`;
+  }
+
+  try {
+    const res = await fetch(url, {credentials: 'include'});
+    const d = await res.json();
+    if (d.success && d.questions.length > 0) {
+      questions = d.questions;
+      currentIndex = 0; correctCount = 0;
+      displayQuestion();
+    } else {
+      alert("未找到相关题目，请尝试更改筛选条件。");
+      location.reload();
+    }
+  } catch(e) { alert("加载失败"); }
+}
+
+function displayQuestion() {
+  if (currentIndex >= questions.length) { showComplete(); return; }
+  const q = questions[currentIndex];
+  selectedAnswer = null;
+  document.getElementById('currentNumber').textContent = currentIndex + 1;
+  document.getElementById('totalNumber').textContent = questions.length;
+  document.getElementById('questionText').textContent = q.content;
+  document.getElementById('difficultyBadge').textContent = q.difficulty;
+
+  document.getElementById('optionsContainer').innerHTML = ['A','B','C','D'].map(o => `
+    <div class="option" onclick="selectOption('${o}')">
+      <input type="radio" name="answer" id="opt${o}" ${selectedAnswer === o ? 'checked' : ''}>
+      <label for="opt${o}">${o}. ${q['option_' + o.toLowerCase()]}</label>
+    </div>`).join('');
+
+  document.getElementById('questionSection').style.display = 'block';
+  document.getElementById('resultSection').style.display = 'none';
+}
+
+function selectOption(o) {
+  selectedAnswer = o;
+  const input = document.getElementById(`opt${o}`);
+  if(input) input.checked = true;
+}
+
+async function submitAnswer() {
+  if (!selectedAnswer) { alert("请先选择一个答案"); return; }
+  const q = questions[currentIndex];
+  const res = await fetch(`${API_BASE}/questions/submit`, {
+    method: 'POST', credentials: 'include',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({question_id: q.id, answer: selectedAnswer})
+  });
+  const d = await res.json();
+  if (d.success) {
+    if (d.is_correct) correctCount++;
+    showResult(d);
+  }
+}
+
+function showResult(d) {
+  document.getElementById('questionSection').style.display = 'none';
+  document.getElementById('resultSection').style.display = 'block';
+  document.getElementById('resultTitle').textContent = d.is_correct ? "✅ 回答正确！" : "❌ 回答错误";
+  document.getElementById('userAnswer').textContent = selectedAnswer;
+  document.getElementById('correctAnswer').textContent = d.correct_answer;
+
+  if (d.explanation) {
+    document.getElementById('explanationBox').style.display = 'block';
+    document.getElementById('explanationText').textContent = d.explanation;
+  } else {
+    document.getElementById('explanationBox').style.display = 'none';
+  }
+
+  if (d.diagnosis || d.suggestions) {
+    document.getElementById('aiDiagnosisBox').style.display = 'block';
+    document.getElementById('diagnosisText').textContent = d.diagnosis || '';
+    document.getElementById('suggestionsText').textContent = d.suggestions || '';
+  } else {
+    document.getElementById('aiDiagnosisBox').style.display = 'none';
+  }
+}
+
+function nextQuestion() { currentIndex++; displayQuestion(); }
+
+function showComplete() {
+  const acc = Math.round(correctCount / questions.length * 100);
+
+  if (wrongMode) {
+    const stillWrong = questions.length - correctCount;
+    const extraMsg = stillWrong === 0
+      ? `<p style="color:#22c55e; font-weight:bold; margin:10px 0;">🎉 太棒了！这批错题全部答对！</p>`
+      : `<p style="color:#f59e0b; margin:10px 0;">📌 还有 ${stillWrong} 道题需要继续练习，加油！</p>`;
+    document.getElementById('examSection').innerHTML = `
+      <div class="complete-box" style="text-align:center;">
+        <h2 style="font-size:2rem; margin-bottom:10px;">✏️ 错题练习完成！</h2>
+        <p style="font-size:1.2rem; margin-bottom:10px;">共答 ${questions.length} 题，正确 ${correctCount} 题，正确率 ${acc}%</p>
+        ${extraMsg}
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:20px; flex-wrap:wrap;">
+          <button class="btn-primary" onclick="window.location.href='wrong.html'">返回错题本</button>
+          <button class="btn-primary" onclick="window.location.href='dashboard.html'" style="background:rgba(93,64,55,0.7)">回到书房查看分析</button>
+        </div>
+      </div>`;
+  } else {
+    // 原来的写法完整保留
+    document.getElementById('examSection').innerHTML = document.getElementById('completeSection').innerHTML;
+    document.getElementById('completeSummary').textContent = `共答 ${questions.length} 题，正确 ${correctCount} 题，正确率 ${acc}%`;
+  }
+}
+
+loadMeta();
+initWrongMode();
+</script>
+</body>
+</html>

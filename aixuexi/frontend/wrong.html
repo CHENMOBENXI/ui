@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>错题回顾 - AI学习诊断系统</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* 魔法书房全局背景延续 */
+body {
+    background: #2c1e14 url('assets/study-bg.jpg') center/cover fixed !important;
+    color: #f3e5ab;
+    font-family: "楷体", "STKaiti", serif;
+}
+
+.navbar {
+    background: rgba(44, 30, 20, 0.9) !important;
+    border-bottom: 2px solid #5d4037;
+}
+
+.container {
+    animation: studyRoomFadeIn 1.5s ease-out;
+}
+
+@keyframes studyRoomFadeIn {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* 错题列表容器 */
+.wrong-list { max-width: 800px; margin: 0 auto; }
+
+/* 魔法统计栏 */
+.stats-bar {
+    display: flex;
+    gap: 16px;
+    background: #fdf5e6 url('https://www.transparenttextures.com/patterns/parchment.png') !important;
+    border: 2px solid #8d6e63 !important;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.stats-bar .s { text-align: center; flex: 1; }
+.stats-bar .s .val { font-size: 24px; font-weight: 700; color: #5d4037; }
+.stats-bar .s .lbl { font-size: 13px; color: #8d6e63; margin-top: 4px; font-weight: bold; }
+
+/* 错题卡片：羊皮纸卷轴风格 */
+.wrong-card {
+    background: #fdf5e6 url('https://www.transparenttextures.com/patterns/parchment.png') !important;
+    border: 2px solid #8d6e63 !important;
+    color: #3e2723 !important;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.3), inset 0 0 40px rgba(141,110,99,0.15);
+}
+
+.wrong-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid rgba(141,110,99,0.2); padding-bottom: 8px; }
+
+/* 魔法印章标签 */
+.tag-badge { padding: 3px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; border: 1px solid #8d6e63; }
+.tag-subject { background: #5d4037; color: #f3e5ab; }
+.tag-category { background: rgba(141,110,99,0.1); color: #5d4037; }
+.tag-time { color: #8d6e63; font-size: 12px; font-family: "Courier New", monospace; }
+
+.wrong-question { font-size: 16px; font-weight: 600; margin-bottom: 16px; line-height: 1.6; color: #2c1e14; }
+
+/* 选项展示优化 */
+.options-review { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.opt-row {
+  padding: 10px 14px; border-radius: 6px; font-size: 14px; border: 1px solid rgba(141,110,99,0.3); background: rgba(255,255,255,0.3);
+}
+/* 正确与错误选项的魔法高亮 */
+.opt-row.correct { background: #dcfce7 !important; border-color: #2e7d32 !important; color: #1b5e20 !important; font-weight: bold; }
+.opt-row.wrong-sel { background: #fee2e2 !important; border-color: #c62828 !important; color: #b71c1c !important; text-decoration: line-through; }
+
+.answers-summary { display: flex; gap: 20px; font-size: 15px; padding: 12px 0; border-top: 1px solid rgba(141,110,99,0.2); }
+.answers-summary span { color: #5d4037; }
+
+/* 魔法解析区 */
+.explanation-area {
+    background: rgba(255, 248, 220, 0.6) !important;
+    padding: 15px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 12px;
+    border-left: 5px solid #8d6e63;
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05);
+}
+.explanation-area strong { display: block; margin-bottom: 6px; color: #5d4037; font-size: 15px; }
+
+/* 空状态 */
+.empty-wrong { text-align: center; padding: 80px 20px; color: #f3e5ab; }
+.empty-wrong .em { font-size: 60px; margin-bottom: 20px; filter: drop-shadow(0 0 10px gold); }
+
+/* 按钮统一 */
+.btn-primary {
+    background: #5d4037 !important;
+    border: 1px solid #8d6e63 !important;
+    color: #f3e5ab !important;
+    padding: 10px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.btn-secondary { background: rgba(93, 64, 55, 0.8) !important; color: #f3e5ab !important; border: 1px solid #8d6e63 !important; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-content">
+    <h1 class="nav-logo">🎓 AI学习诊断系统</h1>
+    <div class="nav-right">
+      <button class="btn-secondary" onclick="window.location.href='dashboard.html'">返回主页</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="wrong-list">
+    <div style="margin-bottom:25px">
+      <h2 style="margin-bottom:8px; color:#f3e5ab; text-shadow: 2px 2px 4px #000;">❌ 错题回顾</h2>
+      <p style="color:#d7ccc8; font-size:15px; letter-spacing: 1px;">查漏补缺，在反思中汲取智慧的力量</p>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+      <div class="s"><div class="val" id="totalWrong">-</div><div class="lbl">错题总数</div></div>
+      <div class="s"><div class="val" id="wrongSubjects" style="color:#5d4037">-</div><div class="lbl">涉及学科</div></div>
+      <div class="s"><div class="val" id="wrongKnowledge" style="color:#8d6e63">-</div><div class="lbl">薄弱知识点</div></div>
+    </div>
+
+    <!-- 学科筛选 + 练错题 操作栏 -->
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap;">
+      <label style="color:#f3e5ab; font-size:14px; font-weight:bold;">📚 学科筛选：</label>
+      <select id="subjectFilter" onchange="applyFilter()"
+        style="background:#fdf5e6; border:1.5px solid #8d6e63; color:#5d4037; border-radius:6px; padding:6px 14px; font-size:14px; outline:none; cursor:pointer;">
+        <option value="all">全部学科</option>
+      </select>
+      <button id="practiceBtn" class="btn-primary" onclick="startWrongPractice()"
+        style="margin-left:auto; padding:8px 22px; font-size:14px; display:none;">
+        ✏️ 练错题
+      </button>
+    </div>
+
+    <div id="wrongContent">
+      <p style="color:#f3e5ab; text-align:center; padding:40px; font-style:italic;">正在开启记忆卷轴...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:5000/api';
+let allWrongs = [];
+let filteredWrongs = [];
+
+async function loadWrongAnswers() {
+  try {
+    const res = await fetch(`${API_BASE}/questions/wrong`, {credentials: 'include'});
+    const d = await res.json();
+    if (!d.success) { window.location.href = 'index.html'; return; }
+    allWrongs = d.wrong_answers || [];
+
+    // 初始化学科筛选器
+    const subjects = [...new Set(allWrongs.map(w => w.subject_name).filter(Boolean))];
+    const filter = document.getElementById('subjectFilter');
+    subjects.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub; opt.textContent = sub;
+      filter.appendChild(opt);
+    });
+
+    applyFilter();
+  } catch(e) {
+    document.getElementById('wrongContent').innerHTML = '<p style="color:#ff8a80; text-align:center; padding:40px;">法术施放失败，请刷新页面重试</p>';
+  }
+}
+
+function applyFilter() {
+  const val = document.getElementById('subjectFilter').value;
+  filteredWrongs = val === 'all' ? allWrongs : allWrongs.filter(w => w.subject_name === val);
+
+  // 更新统计
+  document.getElementById('totalWrong').textContent = filteredWrongs.length;
+  const subjects = new Set(filteredWrongs.map(w => w.subject_name).filter(Boolean));
+  const knowledge = new Set(filteredWrongs.map(w => w.knowledge_name).filter(Boolean));
+  document.getElementById('wrongSubjects').textContent = subjects.size;
+  document.getElementById('wrongKnowledge').textContent = knowledge.size;
+
+  // 显示/隐藏练错题按钮
+  document.getElementById('practiceBtn').style.display = filteredWrongs.length > 0 ? 'inline-block' : 'none';
+
+  renderWrongList(filteredWrongs);
+}
+
+function renderWrongList(wrongs) {
+  if (wrongs.length === 0) {
+    document.getElementById('wrongContent').innerHTML = `
+      <div class="empty-wrong">
+        <div class="em">🌟</div>
+        <h3 style="color:#f3e5ab">暂无错题记录</h3>
+        <p>你的智慧闪耀如星！目前没有需要回顾的错误～</p>
+        <button class="btn-primary" onclick="window.location.href='exam.html'" style="margin-top:25px">前往试炼</button>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('wrongContent').innerHTML = wrongs.map(w => {
+    const opts = ['a','b','c','d'].map(o => {
+      const letter = o.toUpperCase();
+      const text = w['option_' + o];
+      if (!text) return '';
+      let cls = '';
+      if (letter === w.correct_answer) cls = 'correct';
+      else if (letter === w.user_answer) cls = 'wrong-sel';
+      return `<div class="opt-row ${cls}">${letter}. ${text}</div>`;
+    }).join('');
+
+    return `<div class="wrong-card">
+      <div class="wrong-card-header">
+        <div class="meta">
+          ${w.subject_name ? `<span class="tag-badge tag-subject">${w.subject_name}</span>` : ''}
+          ${w.category_name ? `<span class="tag-badge tag-category">${w.category_name}</span>` : ''}
+          ${w.knowledge_name ? `<span style="font-size:13px; color:#8d6e63; font-weight:bold; margin-left:5px">📌 ${w.knowledge_name}</span>` : ''}
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="tag-time">📅 ${new Date(w.answered_at).toLocaleDateString('zh-CN')}</span>
+          <button onclick="practiceOne(${w.question_id})"
+            style="font-size:12px; padding:4px 12px; background:#5d4037; color:#f3e5ab; border:none; border-radius:4px; cursor:pointer;">
+            ✏️ 再练一次
+          </button>
+        </div>
+      </div>
+      <div class="wrong-question">${w.question_content}</div>
+      <div class="options-review">${opts}</div>
+      <div class="answers-summary">
+        <span>你的选择：<strong style="color:#c62828">${w.user_answer}</strong></span>
+        <span style="margin-left:15px">正确归宿：<strong style="color:#2e7d32">${w.correct_answer}</strong></span>
+      </div>
+      ${w.explanation ? `<div class="explanation-area"><strong>📖 智慧解析</strong>${w.explanation}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// 练全部筛选后的错题
+function startWrongPractice() {
+  if (filteredWrongs.length === 0) return;
+  const ids = filteredWrongs.map(w => w.question_id).join(',');
+  window.location.href = `exam.html?mode=wrong&ids=${ids}`;
+}
+
+// 单题重练
+function practiceOne(qid) {
+  window.location.href = `exam.html?mode=wrong&ids=${qid}`;
+}
+
+loadWrongAnswers();
+</script>
+</body>
+</html>
